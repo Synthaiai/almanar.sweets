@@ -1,0 +1,13 @@
+Thumbs.db
+.DS_Store
+.vscode/
+node_modules/
+.wrangler/
+tmp/
+assets/menu/*.jpg
+assets/menu/*.jpeg
+assets/menu/*.png
+.claude/
+
+# خط ثمانية: الترخيص يمنع رفعه بمستودع عام. الموقع يرجع لخط IBM Plex بدونه.
+assets/vendor/site-type.css

@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>إدارة المنار سويت</title>
+    <link rel="icon" type="image/webp" href="assets/brand/almanar-icon.png">
+    <link rel="apple-touch-icon" href="assets/brand/almanar-icon.png">
+    <link rel="stylesheet" href="assets/vendor/local-fonts.css">
+    <link rel="stylesheet" href="assets/vendor/site-type.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="assets/vendor/phosphor/bold/style.css">
+    <link rel="stylesheet" href="assets/vendor/phosphor/fill/style.css">
+    <link rel="stylesheet" href="assets/vendor/phosphor/light/style.css">
+    <script src="assets/vendor/firebase-app-compat.js"></script>
+    <script src="assets/vendor/firebase-database-compat.js"></script>
+    <script src="assets/vendor/firebase-auth-compat.js"></script>
+    <style>
+        :root {
+            --brand:#1a7195; --brand-dk:#14566f; --sky:#bfe5f3; --sky-lt:#e6f5fb;
+            --ink:#14323f; --sub:#4a6672; --bg:#f4fafc; --white:#fff; --border:#d3e6ee;
+            --ok:#15803d; --bad:#b42318; --bad-lt:#fdeeec; --r:16px;
+            --red:var(--brand);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { background:var(--bg); }
+        body { min-height:100vh; padding-bottom:60px; background:var(--bg); color:var(--ink); font-family:'thmanyah sans', 'IBM Plex Sans Arabic',sans-serif; line-height:1.6; }
+        body.locked-scroll { overflow:hidden; }
+        button, input, select, textarea { font:inherit; color:inherit; }
+        button { cursor:pointer; }
+        button:disabled { cursor:progress; opacity:.65; }
+        :focus-visible { outline:3px solid rgba(26,113,149,.4); outline-offset:2px; }
+        [hidden] { display:none !important; }
+
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:var(--sky-lt); color:var(--brand-dk); font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap; transition:background-color .15s ease; }
+        .btn i { font-size:18px; }
+        .btn:hover { background:#d5edf7; }
+        .btn-primary { background:var(--brand); color:#fff; }
+        .btn-primary:hover { background:var(--brand-dk); }
+        .btn-plain { background:transparent; }
+        .btn-danger { background:var(--bad-lt); color:var(--bad); }
+        .btn-danger:hover { background:#fadcd8; }
+
+        /* Login */
+        #loginOverlay { position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; padding:20px; overflow-y:auto; background:var(--sky); }
+        .login-card { width:100%; max-width:390px; margin:auto; padding:32px 28px 26px; border-radius:24px; background:#fff; box-shadow:0 22px 50px rgba(20,50,63,.16); }
+        .login-logo { display:block; width:132px; height:auto; margin:0 auto 18px; }
+        .login-card h1 { font-size:22px; font-weight:700; text-align:center; }
+        .login-lead { margin-bottom:22px; color:var(--sub); font-size:14px; text-align:center; }
+        .login-label { display:block; margin-bottom:6px; font-size:14px; font-weight:600; }
+        .login-password { position:relative; }
+        .login-password input { width:100%; height:52px; padding:0 16px 0 54px; border:1.5px solid var(--border); border-radius:12px; background:#fff; font-size:16px; outline:none; }
+        .login-password input:focus { border-color:var(--brand); box-shadow:0 0 0 4px rgba(26,113,149,.13); }
+        .toggle-pass { position:absolute; left:4px; top:4px; width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:10px; background:transparent; color:var(--sub); font-size:20px; }
+        .toggle-pass:hover { background:var(--sky-lt); }
+        .remember-row { display:flex; align-items:center; gap:9px; width:max-content; min-height:44px; margin:6px 0 10px; font-size:14px; cursor:pointer; }
+        .remember-row input { width:18px; height:18px; accent-color:var(--brand); }
+        #loginBtn { width:100%; min-height:52px; font-size:16px; }
+        #error { display:none; margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--bad-lt); color:var(--bad); font-size:14px; font-weight:600; text-align:center; }
+        .login-security { margin-top:16px; color:var(--sub); font-size:12.5px; text-align:center; }
+        .login-card.locked .login-password, .login-card.locked .remember-row { opacity:.5; pointer-events:none; }
+
+        /* Header */
+        .hdr { background:var(--sky); }
+        .hdr-in { display:flex; align-items:center; gap:12px; max-width:1180px; margin:auto; padding:12px 24px; }
+        .logo { display:flex; align-items:center; gap:14px; margin-inline-end:auto; }
+        .logo img { width:auto; height:40px; }
+        .logo span { padding-inline-start:14px; border-inline-start:1px solid rgba(20,50,63,.22); font-size:16px; font-weight:600; }
+        .conn-status { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; }
+        .dot { flex:none; width:9px; height:9px; border-radius:50%; background:#8aa5b0; }
+        .dot.online { background:#1c9a4b; }
+        .hdr .btn { background:rgba(255,255,255,.65); }
+        .hdr .btn:hover { background:#fff; }
+
+        .container { max-width:1180px; margin:auto; padding:0 24px; }
+        .summary { display:flex; flex-wrap:wrap; gap:4px 28px; padding:22px 0 14px; color:var(--sub); font-size:15px; }
+        .summary strong { margin-inline-end:5px; color:var(--ink); font-size:22px; font-weight:700; }
+
+        /* Search, add and category chips stay reachable while scrolling */
+        .toolbar { position:sticky; top:0; z-index:900; margin:0 -24px; padding:10px 24px; background:var(--bg); border-bottom:1px solid var(--border); }
+        .toolbar-row { display:flex; gap:10px; }
+        .search-box { flex:1; min-width:0; display:flex; align-items:center; gap:10px; height:48px; padding:0 14px; border:1.5px solid var(--border); border-radius:12px; background:#fff; color:var(--sub); }
+        .search-box i { font-size:19px; }
+        .search-box:focus-within { border-color:var(--brand); box-shadow:0 0 0 4px rgba(26,113,149,.13); }
+        .search-box input { flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent; font-size:16px; color:var(--ink); }
+        .toolbar-row .btn { min-height:48px; }
+        .chips { display:flex; gap:8px; margin:10px -24px 0; padding:0 24px 2px; overflow-x:auto; scrollbar-width:none; }
+        .chips::-webkit-scrollbar { display:none; }
+        .chip { flex:none; min-height:40px; padding:0 14px; border:1px solid var(--border); border-radius:999px; background:#fff; font-size:14px; font-weight:500; white-space:nowrap; }
+        .chip small { margin-inline-start:5px; color:var(--sub); font-size:12px; }
+        .chip.on { border-color:var(--brand); background:var(--brand); color:#fff; }
+        .chip.on small { color:#d9eef7; }
+        .chip.warn:not(.on) { border-color:#f0c4be; background:var(--bad-lt); color:var(--bad); }
+        .chip.warn:not(.on) small { color:inherit; }
+
+        /* Items */
+        .cat-group { margin-top:26px; }
+        .cat-head { display:flex; align-items:baseline; gap:10px; margin-bottom:10px; }
+        .cat-h { font-size:19px; font-weight:700; }
+        .cat-count { color:var(--sub); font-size:13px; }
+        .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .item-card { display:flex; align-items:center; gap:14px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:var(--r); background:#fff; }
+        .item-thumb { flex:none; display:grid; place-items:center; width:72px; height:72px; overflow:hidden; border-radius:11px; background:var(--sky-lt); color:var(--sub); font-size:22px; }
+        .item-thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+        .item-details { flex:1; min-width:0; }
+        .item-name { font-size:15.5px; font-weight:600; line-height:1.45; overflow-wrap:anywhere; }
+        .item-desc { overflow:hidden; color:var(--sub); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+        .tag { display:inline-block; margin-inline-start:6px; padding:0 8px; border-radius:6px; background:#fdf0dc; color:#855018; font-size:12px; font-weight:600; vertical-align:1px; }
+        .price-btn { display:inline-flex; align-items:center; gap:7px; min-height:36px; margin-inline-start:-8px; padding:0 8px; border:0; border-radius:9px; background:transparent; color:var(--brand); font-size:15px; font-weight:700; }
+        .price-btn i { color:var(--sub); font-size:14px; }
+        .price-btn:hover { background:var(--sky-lt); }
+        .price-edit { display:flex; align-items:center; gap:6px; margin-top:3px; }
+        .price-edit input { width:104px; height:40px; padding:0 10px; border:1.5px solid var(--brand); border-radius:9px; font-size:16px; font-weight:600; outline:none; }
+        .price-edit button { width:40px; height:40px; display:grid; place-items:center; border:0; border-radius:9px; background:var(--sky-lt); color:var(--brand-dk); font-size:17px; }
+        .price-edit button[type=submit] { background:var(--brand); color:#fff; }
+        .item-actions { flex:none; display:flex; align-items:center; gap:2px; }
+        .act-btn { width:42px; height:42px; display:grid; place-items:center; border:0; border-radius:10px; background:transparent; color:var(--sub); font-size:19px; }
+        .btn-edit:hover { background:var(--sky-lt); color:var(--brand); }
+        .btn-del:hover { background:var(--bad-lt); color:var(--bad); }
+        .avail { display:grid; justify-items:center; gap:3px; min-width:66px; padding:5px 4px; border:0; border-radius:10px; background:transparent; color:var(--ok); font-size:12px; font-weight:600; }
+        .avail::before { content:''; width:40px; height:23px; border-radius:99px; background:radial-gradient(circle at 11.5px 50%,#fff 8px,transparent 8.6px) #1c9a4b; }
+        .avail[aria-checked=false] { color:var(--bad); }
+        .avail[aria-checked=false]::before { background:radial-gradient(circle at 28.5px 50%,#fff 8px,transparent 8.6px) #9fb4bd; }
+        .item-card.off { background:#f7f9fa; }
+        .item-card.off .item-thumb { filter:grayscale(1); opacity:.6; }
+        .item-card.off .item-name { color:var(--sub); }
+
+        .state { margin-top:26px; padding:56px 20px; border:1.5px dashed #b9d6e2; border-radius:20px; background:#fff; color:var(--sub); text-align:center; }
+        .state > i { color:var(--brand); font-size:40px; }
+        .state h3 { margin:12px 0 4px; color:var(--ink); font-size:18px; }
+        .state .btn { margin-top:18px; }
+        .tools { margin-top:44px; padding-top:22px; border-top:1px solid var(--border); }
+        .tools h2 { font-size:16px; font-weight:700; }
+        .tools p { margin-bottom:14px; color:var(--sub); font-size:14px; }
+        .tools div { display:flex; flex-wrap:wrap; gap:10px; }
+
+        /* Dialogs */
+        .modal-overlay { position:fixed; inset:0; z-index:2000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(20,50,63,.5); }
+        .modal { display:flex; flex-direction:column; width:100%; max-width:540px; max-height:min(92dvh,820px); overflow:hidden; border-radius:20px; background:#fff; box-shadow:0 26px 60px rgba(20,50,63,.28); }
+        .modal-hdr { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 14px 14px 14px; padding-inline-start:22px; border-bottom:1px solid var(--border); }
+        .modal-hdr h2 { font-size:18px; font-weight:700; overflow-wrap:anywhere; }
+        #mealForm { display:flex; flex-direction:column; min-height:0; }
+        .modal-body { min-height:0; overflow-y:auto; padding:20px 22px; }
+        .field { margin-bottom:16px; }
+        .field-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .field label.lbl { display:block; margin-bottom:6px; font-size:14px; font-weight:600; }
+        .field .opt { color:var(--sub); font-weight:400; }
+        .field input:not([type=file]), .field select, .field textarea { width:100%; min-height:48px; padding:10px 14px; border:1.5px solid var(--border); border-radius:12px; background:#fff; font-size:16px; outline:none; }
+        .field textarea { display:block; resize:vertical; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color:var(--brand); box-shadow:0 0 0 4px rgba(26,113,149,.13); }
+        .img-row { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+        #imgPreview { flex:none; display:grid; place-items:center; width:104px; height:104px; overflow:hidden; border:1px solid var(--border); border-radius:14px; background:var(--sky-lt); }
+        .upload-btn { position:relative; overflow:hidden; }
+        .upload-btn input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        #uploadStatus { margin-top:6px; color:var(--sub); font-size:13px; }
+        .modal-footer { flex:none; display:flex; gap:10px; padding:14px 22px; border-top:1px solid var(--border); }
+        .modal-footer .btn-primary { flex:1; }
+        .cat-row { display:flex; align-items:center; gap:10px; min-height:50px; border-bottom:1px solid #e8f1f5; font-weight:600; }
+        .cat-row small { margin-inline-end:auto; color:var(--sub); font-size:13px; font-weight:400; }
+        .add-cat { display:flex; gap:10px; padding-top:18px; }
+        .add-cat input { flex:1; min-width:0; }
+
+        #toast { position:fixed; bottom:24px; left:50%; z-index:5000; display:flex; align-items:center; gap:9px; max-width:calc(100vw - 32px); padding:12px 20px; border-radius:12px; background:var(--ink); color:#fff; font-size:15px; font-weight:600; box-shadow:0 12px 30px rgba(20,50,63,.3); transform:translate(-50%,120px); visibility:hidden; transition:transform .25s ease,visibility .25s; }
+        #toast.show { transform:translate(-50%,0); visibility:visible; }
+        #toast.bad { background:var(--bad); }
+
+        .ph-spin { display:inline-block; animation:spin 1s linear infinite; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+        @media (max-width:640px) {
+            .hdr-in { gap:8px; padding:10px 14px; }
+            .logo { gap:10px; }
+            .logo img { height:34px; }
+            .logo span { padding-inline-start:10px; font-size:15px; }
+            .hdr .btn { width:44px; padding:0; }
+            .hdr .btn-lbl, #statusTxt { display:none; }
+            .container { padding:0 14px; }
+            .summary { gap:2px 20px; padding:16px 0 10px; font-size:14px; }
+            .summary strong { font-size:19px; }
+            .toolbar { margin:0 -14px; padding:10px 14px; }
+            .chips { margin-inline:-14px; padding-inline:14px; }
+            .item-card { flex-wrap:wrap; gap:0 12px; padding:10px 10px 4px; }
+            .item-thumb { width:64px; height:64px; }
+            .item-details { flex:1 1 calc(100% - 80px); }
+            .item-actions { flex:1 1 100%; margin-top:6px; border-top:1px solid #e8f1f5; }
+            .avail { display:flex; align-items:center; gap:8px; min-height:44px; margin-inline-end:auto; font-size:13px; }
+            .modal-overlay { align-items:flex-end; padding:0; }
+            .modal { max-width:none; max-height:94dvh; border-radius:20px 20px 0 0; }
+            .modal-body { padding:18px 16px; }
+            .modal-footer { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+        }
+        @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="loginOverlay">
+        <div class="login-card">
+            <img class="login-logo" src="assets/brand/almanar-logo.png" alt="المنار" width="600" height="344">
+            <h1>لوحة الإدارة</h1>
+            <p class="login-lead">ادخل حتى تعدّل المنيو والأسعار</p>
+            <label class="login-label" for="adminPass">كلمة المرور</label>
+            <div class="login-password">
+                <input type="password" id="adminPass" autocomplete="current-password" autofocus>
+                <button class="toggle-pass" type="button" onclick="togglePassword()" aria-label="إظهار أو إخفاء كلمة المرور"><i class="ph-bold ph-eye"></i></button>
+            </div>
+            <label class="remember-row"><input type="checkbox" id="rememberAdmin" checked> تذكرني على هذا الجهاز</label>
+            <button class="btn btn-primary" id="loginBtn" onclick="checkPass()">دخول إلى اللوحة</button>
+            <p id="error" role="alert"></p>
+            <p class="login-security">بعد 4 محاولات خاطئة تنقفل اللوحة 3 ساعات على هذا الجهاز.</p>
+        </div>
+    </div>
+
+    <header class="hdr">
+        <div class="hdr-in">
+            <div class="logo">
+                <img src="assets/brand/almanar-logo.png" alt="المنار" width="600" height="344">
+                <span>الإدارة</span>
+            </div>
+            <div class="conn-status" role="status">
+                <span id="statusDot" class="dot"></span>
+                <span id="statusTxt">جاري الاتصال...</span>
+            </div>
+            <a class="btn" href="index.html" target="_blank" aria-label="معاينة المنيو"><i class="ph-bold ph-eye"></i><span class="btn-lbl">معاينة المنيو</span></a>
+            <button class="btn" onclick="logout()" aria-label="خروج"><i class="ph-bold ph-sign-out"></i><span class="btn-lbl">خروج</span></button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="summary" aria-label="ملخص المنيو">
+            <span><strong id="statItems">—</strong>صنف</span>
+            <span><strong id="statCats">—</strong>قسم</span>
+            <span><strong id="statAvailable">—</strong>متوفر</span>
+        </div>
+
+        <div class="toolbar">
+            <div class="toolbar-row">
+                <label class="search-box"><i class="ph-bold ph-magnifying-glass"></i><input id="adminSearch" type="search" placeholder="ابحث عن صنف" aria-label="ابحث عن صنف" oninput="filterAdminItems()"></label>
+                <button class="btn btn-primary" onclick="openModal('add')"><i class="ph-bold ph-plus"></i>إضافة صنف</button>
+            </div>
+            <div class="chips" id="catChips"></div>
+        </div>
+
+        <div id="mainListing">
+            <div class="state"><i class="ph-bold ph-spinner ph-spin"></i><p>جاري تحميل المنيو...</p></div>
+        </div>
+        <div id="emptyFilter" class="state" hidden><i class="ph-bold ph-magnifying-glass"></i><h3>ما لكينا نتيجة</h3><p>جرّب كلمة ثانية أو اختر كل الأقسام.</p></div>
+
+        <section class="tools">
+            <h2>أدوات</h2>
+            <p>إعادة الضبط ترجّع المنيو الأصلي وتمسح كل تعديلاتك وصورك.</p>
+            <div>
+                <button class="btn" onclick="openCatModal()"><i class="ph-bold ph-list-plus"></i>إدارة الأقسام</button>
+                <button class="btn" onclick="testFirebase()"><i class="ph-bold ph-plugs-connected"></i>فحص الاتصال</button>
+                <button class="btn btn-danger" onclick="syncWithFirebase()"><i class="ph-bold ph-arrow-counter-clockwise"></i>إعادة الضبط</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ITEM DIALOG -->
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-hdr">
+                <h2 id="modalTitle">إضافة صنف جديد</h2>
+                <button class="act-btn" type="button" onclick="closeModal()" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <form id="mealForm">
+                <div class="modal-body">
+                    <input type="hidden" id="mealId">
+                    <div class="field">
+                        <label class="lbl" for="mealName">اسم الصنف</label>
+                        <input type="text" id="mealName" required placeholder="مثلاً: وافل نوتيلا">
+                    </div>
+                    <div class="field-pair">
+                        <div class="field">
+                            <label class="lbl" for="mealPrice">السعر (د.ع)</label>
+                            <input type="number" id="mealPrice" required min="0" step="1" inputmode="numeric" placeholder="5000">
+                        </div>
+                        <div class="field">
+                            <label class="lbl" for="mealCat">القسم</label>
+                            <select id="mealCat" required><option value="">اختر القسم...</option></select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <span class="lbl" style="display:block;margin-bottom:6px;font-size:14px;font-weight:600">صورة الصنف</span>
+                        <div class="img-row">
+                            <div id="imgPreview"><i class="ph-bold ph-image" style="font-size:26px;color:var(--sub)"></i></div>
+                            <div>
+                                <label class="btn upload-btn"><i class="ph-bold ph-upload-simple"></i>ارفع صورة<input type="file" id="mealImgFile" accept="image/*" onchange="uploadImage(this)"></label>
+                                <div id="uploadStatus" role="status"></div>
+                            </div>
+                        </div>
+                        <input type="text" id="mealImg" dir="ltr" placeholder="أو الصق رابط صورة" aria-label="رابط الصورة" oninput="refreshPreview()">
+                    </div>
+                    <div class="field">
+                        <label class="lbl" for="mealDesc">الوصف <span class="opt">(اختياري)</span></label>
+                        <textarea id="mealDesc" rows="2" placeholder="مثلاً: آيس كريم فستق، مكسرات، صوص كراميل"></textarea>
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                        <label class="lbl" for="mealBadge">الحالة</label>
+                        <select id="mealBadge">
+                            <option value="">متوفر</option>
+                            <option value="popular">متوفر، ويظهر بالمختارات في الرئيسية</option>
+                            <option value="new">متوفر، جديد</option>
+                            <option value="unavailable">غير متوفر</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">حفظ</button>
+                    <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CATEGORY DIALOG -->
+    <div class="modal-overlay" id="catModalOverlay" onclick="if(event.target===this) closeCatModal()">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+            <div class="modal-hdr">
+                <h2 id="catModalTitle">إدارة الأقسام</h2>
+                <button class="act-btn" type="button" onclick="closeCatModal()" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="catListContainer"></div>
+                <div class="field add-cat" style="margin-bottom:0">
+                    <input type="text" id="newCatName" placeholder="اسم قسم جديد" aria-label="اسم قسم جديد">
+                    <button class="btn btn-primary" onclick="addCategory()">إضافة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="firebase-config.js"></script>
+    <script>
+        /* ── Firebase Authentication ──
+           تسجيل الدخول عبر حساب المدير في Firebase (آمن).
+           الإيميل ثابت، وكلمة السر مخزّنة ومشفّرة داخل Firebase — غير موجودة بالكود. */
+        let initialized = false;
+        document.addEventListener('gesturestart', event => event.preventDefault(), { passive:false });
+        document.addEventListener('gesturechange', event => event.preventDefault(), { passive:false });
+        document.addEventListener('touchmove', event => {
+            if (event.touches.length > 1) event.preventDefault();
+        }, { passive:false });
+        const ADMIN_EMAIL_KEY = 'fm_admin_email';
+        const FIXED_ADMIN_EMAIL = atob('YWJkaHVsbGFmaXJhc0BnbWFpbC5jb20=');
+        const LOGIN_GUARD_KEY = 'fm_admin_login_guard';
+        const MAX_LOGIN_ATTEMPTS = 4;
+        const LOCK_DURATION_MS = 3 * 60 * 60 * 1000;
+        let loginLockTimer = null;
+
+        function readLoginGuard() {
+            try {
+                const value = JSON.parse(localStorage.getItem(LOGIN_GUARD_KEY) || '{}');
+                return {
+                    failures: Number.isFinite(value.failures) ? value.failures : 0,
+                    lockedUntil: Number.isFinite(value.lockedUntil) ? value.lockedUntil : 0
+                };
+            } catch (_) {
+                return { failures:0, lockedUntil:0 };
+            }
+        }
+
+        function writeLoginGuard(guard) {
+            localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(guard));
+        }
+
+        function formatRemaining(ms) {
+            const seconds = Math.max(0, Math.ceil(ms / 1000));
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const rest = seconds % 60;
+            return [hours, minutes, rest].map(n => String(n).padStart(2, '0')).join(':');
+        }
+
+        function updateLoginLockUI() {
+            const guard = readLoginGuard();
+            const remaining = guard.lockedUntil - Date.now();
+            const card = document.querySelector('.login-card');
+            const input = document.getElementById('adminPass');
+            const btn = document.getElementById('loginBtn');
+            const err = document.getElementById('error');
+
+            if(remaining > 0) {
+                card.classList.add('locked');
+                input.disabled = true;
+                btn.disabled = true;
+                btn.innerText = 'اللوحة مقفلة مؤقتاً';
+                err.style.display = 'block';
+                err.innerText = `محاولات كثيرة. حاول بعد ${formatRemaining(remaining)}`;
+                clearTimeout(loginLockTimer);
+                loginLockTimer = setTimeout(updateLoginLockUI, 1000);
+                return true;
+            }
+
+            if(guard.lockedUntil) writeLoginGuard({ failures:0, lockedUntil:0 });
+            card.classList.remove('locked');
+            input.disabled = false;
+            btn.disabled = false;
+            btn.innerText = 'دخول إلى اللوحة';
+            return false;
+        }
+
+        function recordFailedLogin() {
+            const guard = readLoginGuard();
+            const failures = guard.failures + 1;
+            if(failures >= MAX_LOGIN_ATTEMPTS) {
+                writeLoginGuard({ failures, lockedUntil:Date.now() + LOCK_DURATION_MS });
+                updateLoginLockUI();
+                return;
+            }
+            writeLoginGuard({ failures, lockedUntil:0 });
+            showErr(`كلمة المرور غير صحيحة — بقيت ${MAX_LOGIN_ATTEMPTS - failures} محاولات`);
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('adminPass');
+            const icon = document.querySelector('.toggle-pass i');
+            const visible = input.type === 'text';
+            input.type = visible ? 'password' : 'text';
+            icon.className = visible ? 'ph-bold ph-eye' : 'ph-bold ph-eye-slash';
+        }
+
+        async function checkPass() {
+            if(updateLoginLockUI()) return;
+            const pass = document.getElementById('adminPass').value;
+            const email = FIXED_ADMIN_EMAIL || localStorage.getItem(ADMIN_EMAIL_KEY) || firebase.auth().currentUser?.email || '';
+            if (!pass) { showErr('يرجى إدخال كلمة المرور'); return; }
+
+            const btn = document.getElementById('loginBtn');
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'جاري الدخول...';
+            document.getElementById('error').style.display = 'none';
+
+            try {
+                const remember = document.getElementById('rememberAdmin').checked;
+                await firebase.auth().setPersistence(remember
+                    ? firebase.auth.Auth.Persistence.LOCAL
+                    : firebase.auth.Auth.Persistence.SESSION);
+                await firebase.auth().signInWithEmailAndPassword(email, pass);
+                writeLoginGuard({ failures:0, lockedUntil:0 });
+                // onAuthStateChanged يتكفّل بإظهار اللوحة
+            } catch (e) {
+                const credentialErrors = ['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials','auth/user-not-found'];
+                if(e.code === 'auth/too-many-requests') {
+                    writeLoginGuard({ failures:MAX_LOGIN_ATTEMPTS, lockedUntil:Date.now() + LOCK_DURATION_MS });
+                    updateLoginLockUI();
+                } else if(credentialErrors.includes(e.code)) {
+                    recordFailedLogin();
+                } else {
+                    showErr('تعذّر الاتصال حالياً. تحقق من الإنترنت وحاول مجدداً.');
+                }
+                document.getElementById('adminPass').value = '';
+            } finally {
+                if(!updateLoginLockUI()) {
+                    btn.disabled = false;
+                    btn.innerText = orig;
+                }
+            }
+        }
+
+        function showErr(msg) {
+            const err = document.getElementById('error');
+            err.innerText = msg;
+            err.style.display = 'block';
+        }
+
+        // السماح بمفتاح Enter
+        document.getElementById('adminPass').addEventListener('keydown', e => {
+            if (e.key === 'Enter') checkPass();
+        });
+
+        // متابعة حالة الدخول (تبقى محفوظة حتى بعد إعادة التحميل)
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                if(user.email) localStorage.setItem(ADMIN_EMAIL_KEY, user.email);
+                document.getElementById('loginOverlay').style.display = 'none';
+                if (!initialized) { initialized = true; init(); }
+            } else {
+                document.getElementById('loginOverlay').style.display = 'flex';
+                updateLoginLockUI();
+            }
+        });
+
+        function logout() {
+            firebase.auth().signOut();
+        }
+
+        function testFirebase() {
+            if(!db) { showToast('انتظر لحد ما يكتمل الاتصال', true); return; }
+            const testRef = db.child('connection_test');
+            const stamp = Date.now();
+            showToast('جاري فحص الاتصال...');
+            const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000));
+            Promise.race([testRef.set({ timestamp: stamp }).then(() => testRef.once('value')), timeout]).then(snap => {
+                if(!snap.val() || snap.val().timestamp !== stamp) throw new Error('read mismatch');
+                testRef.remove();
+                showToast('الاتصال شغّال، والقراءة والحفظ يشتغلون');
+            }).catch(err => {
+                console.error(err);
+                showToast(err.code === 'PERMISSION_DENIED'
+                    ? 'الفايربيس رفض الحفظ. تأكد من نشر Rules الموجودة بملف database.rules.json.'
+                    : 'ماكو اتصال بالفايربيس. تأكد من الإنترنت وحاول مرة ثانية.', true);
+            });
+        }
+
+        let CATS = [];
+        let HAS_CLOUD_SETMENU = false;
+
+        // يضيف قسم سيت منيو ووجبتيه مرة واحدة فقط. بعد إنشائه في السحابة
+        // تبقى كل عمليات التعديل والحذف بيد المدير ولا نعيد إنشاء المحذوف.
+        async function ensureBundledSetMenu() {
+            if(typeof initialData === 'undefined' || !initialData.categories || !initialData.items) return;
+            const category = initialData.categories.find(cat => cat.id === 'setmenu');
+            const setItems = initialData.items.filter(item => item.cat === 'setmenu');
+            if(!category || setItems.length === 0) return;
+
+            try {
+                const categorySnap = await db.child('categories').child(category.id).once('value');
+                if(categorySnap.exists()) return;
+
+                const updates = {};
+                updates['categories/' + category.id] = category;
+                setItems.forEach(item => { updates['items/' + item.id] = item; });
+                await db.update(updates);
+            } catch(err) {
+                console.warn('تعذّرت مزامنة سيت منيو:', err);
+            }
+        }
+
+        function addCategory() {
+            const name = document.getElementById('newCatName').value.trim();
+            if(!name) return;
+            
+            const id = 'cat_' + Date.now();
+            // ترتيب القسم الجديد: بعد آخر قسم موجود
+            const maxOrder = CATS.reduce((m, c) => Math.max(m, typeof c.order === 'number' ? c.order : 0), 0);
+            const order = maxOrder + 1;
+
+            db.child('categories').child(id).set({ id, name, order }).then(() => {
+                document.getElementById('newCatName').value = '';
+            });
+        }
+
+        function deleteCategory(id) {
+            if(confirm('هل أنت متأكد من حذف هذا القسم؟ ملاحظة: الأصناف التابعة له ستبقى ولكن لن تظهر في الموقع حتى تختار لها قسم آخر.')) {
+                db.child('categories').child(id).remove();
+            }
+        }
+
+        function openCatModal() {
+            document.getElementById('catModalOverlay').style.display = 'flex';
+            document.body.classList.add('locked-scroll');
+            renderCatList();
+        }
+
+        function closeCatModal() {
+            document.getElementById('catModalOverlay').style.display = 'none';
+            document.body.classList.remove('locked-scroll');
+        }
+
+        function renderCatList() {
+            const container = document.getElementById('catListContainer');
+            if(CATS.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#999;">لا توجد أقسام مضافة بعد</p>';
+                return;
+            }
+            container.innerHTML = CATS.map(c => `
+                <div class="cat-row">
+                    <span>${esc(c.name)}</span>
+                    <small>${LAST_ITEMS.filter(it => it.cat === c.id).length} صنف</small>
+                    <button class="act-btn btn-del" data-id="${esc(c.id)}" onclick="deleteCategory(this.dataset.id)" aria-label="حذف قسم ${esc(c.name)}"><i class="ph-bold ph-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        let ACTIVE_CAT = 'all';
+
+        function updateCatDropdown() {
+            const select = document.getElementById('mealCat');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">اختر القسم...</option>' +
+                CATS.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+            select.value = currentVal;
+            renderCatChips();
+        }
+
+        function renderCatChips() {
+            const box = document.getElementById('catChips');
+            const off = LAST_ITEMS.filter(it => it.badge === 'unavailable').length;
+            const known = ACTIVE_CAT === 'all' || (ACTIVE_CAT === 'off' && off) || CATS.some(c => c.id === ACTIVE_CAT);
+            if (!known) ACTIVE_CAT = 'all';
+            const chip = (id, name, n, cls = '') => `<button class="chip ${cls}${ACTIVE_CAT === id ? ' on' : ''}" aria-pressed="${ACTIVE_CAT === id}" data-cat="${esc(id)}" onclick="pickCat(this)">${esc(name)}<small>${n}</small></button>`;
+            const x = box.scrollLeft;
+            box.innerHTML = chip('all', 'الكل', LAST_ITEMS.length) + (off ? chip('off', 'غير متوفر', off, 'warn') : '') +
+                CATS.map(c => chip(c.id, c.name, LAST_ITEMS.filter(it => it.cat === c.id).length)).join('');
+            box.scrollLeft = x;
+        }
+
+        function pickCat(btn) {
+            ACTIVE_CAT = btn.dataset.cat;
+            renderCatChips();
+            filterAdminItems();
+            const on = document.querySelector('.chip.on');
+            if (on) on.scrollIntoView({ block:'nearest', inline:'center' });
+            const bar = document.querySelector('.toolbar');
+            const top = document.getElementById('mainListing').getBoundingClientRect().top + window.scrollY - bar.offsetHeight;
+            if (window.scrollY > top) window.scrollTo(0, top);
+        }
+
+        function filterAdminItems() {
+            const query = document.getElementById('adminSearch').value.trim().toLocaleLowerCase('ar');
+            let visible = 0;
+            document.querySelectorAll('#mainListing .cat-group').forEach(group => {
+                const inCat = ACTIVE_CAT === 'all' || ACTIVE_CAT === 'off' || group.dataset.cat === ACTIVE_CAT;
+                let shown = 0;
+                group.querySelectorAll('.item-card').forEach(card => {
+                    const show = inCat && (ACTIVE_CAT !== 'off' || card.dataset.off === '1') && (!query || card.dataset.search.includes(query));
+                    card.hidden = !show;
+                    if (show) shown++;
+                });
+                group.hidden = shown === 0;
+                group.querySelector('.cat-count').textContent = shown + ' صنف';
+                visible += shown;
+            });
+            document.getElementById('emptyFilter').hidden = visible > 0 || !document.querySelector('.item-card');
+        }
+
+        let db;
+        function init() {
+            if(typeof firebase === 'undefined') {
+                document.getElementById('statusTxt').innerText = "خطأ في الاتصال!";
+                return;
+            }
+            db = firebase.database().ref(MENU_PATH);
+            firebase.database().ref('.info/connected').on('value', snap => {
+                const online = snap.val() === true;
+                document.getElementById('statusDot').classList.toggle('online', online);
+                document.getElementById('statusTxt').innerText = online ? 'متصل' : 'جاري الاتصال...';
+            });
+            migratePrintedMenu();
+            ensureBundledSetMenu();
+            
+            // ترتيب الأقسام المفضّل (نفس ترتيب الموقع)
+            const CAT_ORDER = ['kass', 'kubba', 'plates', 'sides', 'drinks'];
+            const catRank = c => {
+                if (typeof c.order === 'number') return c.order;
+                const i = CAT_ORDER.indexOf(c.id);
+                return i === -1 ? 500 : i;
+            };
+
+            // Listen to Categories
+            db.child('categories').on('value', snap => {
+                const data = snap.val();
+                if(data) {
+                    CATS = Object.values(data).sort((a, b) => catRank(a) - catRank(b));
+                } else {
+                    CATS = [];
+                }
+                HAS_CLOUD_SETMENU = CATS.some(cat => cat.id === 'setmenu');
+                const localSetCategory = (typeof initialData !== 'undefined' && initialData.categories)
+                    ? initialData.categories.find(cat => cat.id === 'setmenu')
+                    : null;
+                if(localSetCategory && !CATS.some(cat => cat.id === localSetCategory.id)) {
+                    CATS.push(localSetCategory);
+                    CATS.sort((a, b) => catRank(a) - catRank(b));
+                }
+                updateCatDropdown();
+                if(document.getElementById('catModalOverlay').style.display === 'flex') {
+                    renderCatList();
+                }
+                // Refresh dashboard if we already have items data
+                db.child('items').once('value', s => {
+                    if(s.val()) renderDashboard({ items: s.val() });
+                });
+            });
+
+            // Listen to items only — لا نستمع على الجذر حتى لا نسحب مجلد الصور كاملاً
+            db.child('items').on('value', snap => {
+                const items = snap.val();
+                if(!items) {
+                    showEmptyState();
+                } else {
+                    renderDashboard({ items });
+                    migrateInlineImages(items);
+                }
+            }, err => {
+                console.error(err);
+                document.getElementById('statusTxt').innerText = "خطأ في الصلاحيات!";
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           فصل الصور عن بيانات المنيو
+           ───────────────────────────────────────────────────────────
+           الصور تُخزَّن في MENU_PATH/images/<id> بدل أن تكون داخل الصنف.
+           السبب: مجموع الصور كان يتجاوز 1.2 ميغابايت، فيُحمَّل كاملاً مع
+           كل فتح للموقع. على نت الرصيد (زين/آسياسيل) لا يكتمل التنزيل،
+           فيبقى الزبون يرى القائمة القديمة. بعد الفصل صار طلب المنيو
+           بضعة كيلوبايتات، والصور تنزل كل واحدة على حدة عند الحاجة.
+           ═══════════════════════════════════════════════════════════ */
+
+        const ADMIN_IMG_CACHE = new Map();
+
+        // يجلب صورة صنف واحد عند الحاجة فقط
+        function getItemImage(id) {
+            const key = String(id);
+            if (ADMIN_IMG_CACHE.has(key)) return Promise.resolve(ADMIN_IMG_CACHE.get(key));
+            return db.child('images').child(key).get()
+                .then(s => {
+                    const v = s.val();
+                    const url = (typeof v === 'string' && v.trim() !== '') ? v : '';
+                    ADMIN_IMG_CACHE.set(key, url);
+                    return url;
+                })
+                .catch(() => '');
+        }
+
+        // نقل الصور القديمة المخزّنة داخل الأصناف إلى المسار الجديد — يُنفَّذ مرة واحدة
+        let migrationRan = false;
+        function migrateInlineImages(itemsObj) {
+            if (migrationRan) return;
+            const legacy = Object.values(itemsObj || {})
+                .filter(it => it && typeof it.img === 'string' && it.img.indexOf('data:') === 0);
+            if (legacy.length === 0) return;
+
+            migrationRan = true;
+            const status = document.getElementById('statusTxt');
+            status.innerText = `جاري نقل ${legacy.length} صورة إلى التخزين المنفصل...`;
+
+            const updates = {};
+            legacy.forEach(it => {
+                const key = String(it.id);
+                updates['images/' + key]     = it.img;
+                updates['items/' + key + '/img']    = '';
+                updates['items/' + key + '/hasImg'] = true;
+                ADMIN_IMG_CACHE.set(key, it.img);
+            });
+
+            db.update(updates).then(() => {
+                status.innerText = 'متصل';
+                showToast(`تم تسريع الموقع: نُقلت ${legacy.length} صورة ✅`);
+            }).catch(err => {
+                console.error(err);
+                migrationRan = false;
+                status.innerText = 'تعذّر نقل الصور — أعد المحاولة';
+            });
+        }
+
+        // يحمّل صور البطاقات في اللوحة عند ظهورها
+        function initAdminImgLazy() {
+            const boxes = document.querySelectorAll('[data-img-id]:not([data-img-done])');
+            const fill = box => {
+                const id = box.getAttribute('data-img-id');
+                const fallbackUrl = box.getAttribute('data-fallback-img') || '';
+                box.setAttribute('data-img-done', '1');
+                getItemImage(id).then(url => {
+                    url = url || fallbackUrl;
+                    if (!url) return;
+                    box.innerHTML = '<img alt="">';
+                    box.firstElementChild.src = url;
+                });
+            };
+            if (!('IntersectionObserver' in window)) { boxes.forEach(fill); return; }
+            if (!window._adminImgObs) {
+                window._adminImgObs = new IntersectionObserver(entries => {
+                    entries.forEach(en => {
+                        if (!en.isIntersecting) return;
+                        window._adminImgObs.unobserve(en.target);
+                        fill(en.target);
+                    });
+                }, { rootMargin: '300px' });
+            }
+            boxes.forEach(b => window._adminImgObs.observe(b));
+        }
+
+        function showEmptyState() {
+            LAST_ITEMS = [];
+            ['statItems', 'statCats', 'statAvailable'].forEach(id => { document.getElementById(id).textContent = '0'; });
+            renderCatChips();
+            document.getElementById('emptyFilter').hidden = true;
+            document.getElementById('mainListing').innerHTML = `
+                <div class="state">
+                    <i class="ph-bold ph-ice-cream"></i>
+                    <h3>المنيو بعده فارغ</h3>
+                    <p>ارفع ${initialData.items.length} صنف الجاهزة بأسعارها وصورها، وبعدها عدّل عليها براحتك.</p>
+                    <button class="btn btn-primary" onclick="syncWithFirebase(true)"><i class="ph-bold ph-upload-simple"></i>ارفع المنيو</button>
+                </div>
+            `;
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+        const fmt = n => Number(n || 0).toLocaleString('en-US');
+        let LAST_ITEMS = [];
+
+        function renderDashboard(data) {
+            const items = (Array.isArray(data.items) ? data.items : Object.values(data.items)).filter(Boolean).map(reconcilePrintedMenuItem);
+            LAST_ITEMS = items;
+            // لا تمسح خانة السعر إذا كان المدير يكتب بها الآن
+            if (document.querySelector('.price-edit')) return;
+
+            document.getElementById('statItems').textContent = fmt(items.length);
+            document.getElementById('statCats').textContent = fmt(CATS.length);
+            document.getElementById('statAvailable').textContent = fmt(items.filter(it => it.badge !== 'unavailable').length);
+
+            const html = CATS.map(cat => {
+                const catItems = items.filter(i => i.cat === cat.id);
+                if (!catItems.length) return '';
+                return `<section class="cat-group" data-cat="${esc(cat.id)}">
+                    <div class="cat-head"><h2 class="cat-h">${esc(cat.name)}</h2><span class="cat-count"></span></div>
+                    <div class="grid">${catItems.map(itemCard).join('')}</div>
+                </section>`;
+            }).join('');
+
+            // استبدال دفعة واحدة مع إبقاء مكان التمرير بعد كل حفظ
+            const y = window.scrollY;
+            document.getElementById('mainListing').innerHTML = html;
+            renderCatChips();
+            filterAdminItems();
+            window.scrollTo(0, y);
+            initAdminImgLazy();
+        }
+
+        function itemCard(it) {
+            // الأصناف الأساسية تحمل مسار صورة محلياً داخل it.img، و MENU_PATH/images
+            // للصور التي يرفعها المدير (img فارغ مع hasImg=true).
+            const local = initialData.items.find(x => String(x.id) === String(it.id) || String(x.name).trim() === String(it.name).trim());
+            const inline = String(it.img || '').trim();
+            const image = (local && inline.startsWith('assets/menu/')) ? String(local.img || '') : inline;
+            const fallback = local ? String(local.img || '') : '';
+            if (image) ADMIN_IMG_CACHE.set(String(it.id), image);
+            const hasImg = image || fallback || it.hasImg === true;
+            const off = it.badge === 'unavailable';
+            const tag = it.badge === 'new' ? '<span class="tag">جديد</span>' : it.badge === 'popular' ? '<span class="tag">مختار</span>' : '';
+            const id = esc(it.id), name = esc(it.name);
+            return `<article class="item-card${off ? ' off' : ''}" data-id="${id}" data-off="${off ? 1 : 0}" data-search="${esc((it.name + ' ' + (it.desc || '')).toLocaleLowerCase('ar'))}">
+                <div class="item-thumb"${hasImg ? ` data-img-id="${id}"${!image && fallback ? ` data-fallback-img="${esc(fallback)}"` : ''}` : ''}><i class="ph-bold ph-ice-cream"></i></div>
+                <div class="item-details">
+                    <div class="item-name">${name}${tag}</div>
+                    ${it.desc ? `<div class="item-desc">${esc(it.desc)}</div>` : ''}
+                    <div class="price-slot"><button class="price-btn" onclick="editPrice(this)" aria-label="تعديل سعر ${name}">${fmt(it.price)} د.ع<i class="ph-bold ph-pencil-simple"></i></button></div>
+                </div>
+                <div class="item-actions">
+                    <button class="avail" role="switch" aria-checked="${!off}" aria-label="توفر ${name}" onclick="toggleAvailable(this)">${off ? 'غير متوفر' : 'متوفر'}</button>
+                    <button class="act-btn btn-edit" title="تعديل" aria-label="تعديل ${name}" onclick="editItem(this.closest('.item-card').dataset.id)"><i class="ph-bold ph-pencil-simple-line"></i></button>
+                    <button class="act-btn btn-del" title="حذف" aria-label="حذف ${name}" onclick="deleteItem(this.closest('.item-card').dataset.id)"><i class="ph-bold ph-trash"></i></button>
+                </div>
+            </article>`;
+        }
+
+        const findItem = id => LAST_ITEMS.find(it => String(it.id) === String(id));
+
+        // نحدّث menuRevision مع كل حفظ حتى لا يرجع السعر المطبوع فوق التعديل الجديد.
+        function saveFields(it, fields) {
+            const full = { ...it, ...fields, menuRevision: PRINTED_MENU_REVISION };
+            return db.update({ ['items/' + it.id]: full });
+        }
+
+        function editPrice(btn) {
+            const card = btn.closest('.item-card'), slot = btn.closest('.price-slot');
+            const it = findItem(card.dataset.id);
+            if (!it) return;
+            slot.innerHTML = `<form class="price-edit"><input type="number" min="0" step="1" inputmode="numeric" required aria-label="السعر الجديد"><button type="submit" aria-label="حفظ السعر"><i class="ph-bold ph-check"></i></button><button type="button" aria-label="إلغاء"><i class="ph-bold ph-x"></i></button></form>`;
+            const form = slot.firstElementChild, input = form.querySelector('input');
+            input.value = it.price;
+            input.focus();
+            input.select();
+            const finish = () => { form.remove(); renderDashboard({ items: LAST_ITEMS }); };
+            form.querySelector('button[type=button]').onclick = finish;
+            input.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); finish(); } };
+            form.onsubmit = e => {
+                e.preventDefault();
+                const price = parseInt(input.value, 10);
+                if (!Number.isFinite(price) || price < 0) return;
+                if (price === Number(it.price)) { finish(); return; }
+                form.querySelectorAll('button').forEach(b => b.disabled = true);
+                saveFields(findItem(it.id) || it, { price }).then(() => {
+                    const current = findItem(it.id);
+                    if (current) current.price = price;
+                    finish();
+                    showToast(`صار سعر ${it.name} ${fmt(price)} د.ع`);
+                }).catch(err => {
+                    console.error(err);
+                    form.querySelectorAll('button').forEach(b => b.disabled = false);
+                    showToast('ما انحفظ السعر. تأكد من الاتصال وحاول مرة ثانية.', true);
+                });
+            };
+        }
+
+        function toggleAvailable(btn) {
+            const it = findItem(btn.closest('.item-card').dataset.id);
+            if (!it) return;
+            const off = it.badge === 'unavailable';
+            btn.disabled = true;
+            // نتذكر الشارة السابقة حتى ترجع عند توفر الصنف
+            const fields = off ? { badge: it.lastBadge || '', lastBadge: null } : { badge: 'unavailable', lastBadge: it.badge || null };
+            saveFields(it, fields).then(() => {
+                btn.disabled = false;
+                showToast(off ? `${it.name} صار متوفر` : `${it.name} صار غير متوفر`);
+            }).catch(err => {
+                console.error(err);
+                btn.disabled = false;
+                showToast('ما انحفظ التغيير. تأكد من الاتصال وحاول مرة ثانية.', true);
+            });
+        }
+
+        function openModal(mode) {
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.body.classList.add('locked-scroll');
+            document.querySelector('#modalOverlay .modal-body').scrollTop = 0;
+            if(mode === 'add') {
+                document.getElementById('mealForm').reset();
+                document.getElementById('mealId').value = '';
+                document.getElementById('mealDesc').value = '';
+                document.getElementById('modalTitle').innerText = 'إضافة صنف جديد';
+                document.getElementById('mealCat').value = CATS.some(c => c.id === ACTIVE_CAT) ? ACTIVE_CAT : '';
+                document.getElementById('mealName').focus();
+            }
+            document.getElementById('uploadStatus').innerText = '';
+            document.getElementById('mealImgFile').value = '';
+            refreshPreview();
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+            document.body.classList.remove('locked-scroll');
+        }
+
+        function editItem(id) {
+            db.child('items').child(id).get().then(snap => {
+                const fallbackItem = (typeof initialData !== 'undefined' && initialData.items)
+                    ? initialData.items.find(local => String(local.id) === String(id))
+                    : null;
+                const rawItem = snap.val() || fallbackItem;
+                const it = rawItem ? reconcilePrintedMenuItem(rawItem) : null;
+                if(it) {
+                    openModal('edit');
+                    document.getElementById('modalTitle').innerText = 'تعديل ' + it.name;
+                    document.getElementById('mealId').value = it.id;
+                    document.getElementById('mealCat').value = it.cat;
+                    document.getElementById('mealName').value = it.name;
+                    const matchedFallback = fallbackItem || ((typeof initialData !== 'undefined' && initialData.items)
+                        ? initialData.items.find(local => String(local.name).trim() === String(it.name).trim())
+                        : null);
+                    document.getElementById('mealDesc').value = it.desc || (matchedFallback ? matchedFallback.desc : '') || '';
+                    document.getElementById('mealPrice').value = it.price;
+                    document.getElementById('mealBadge').value = it.badge || '';
+
+                    // الصورة محفوظة في مسار منفصل — نجلبها عند فتح التعديل فقط
+                    const inlineImage = String(it.img || '').trim();
+                    const bundledImage = matchedFallback && inlineImage.startsWith('assets/menu/')
+                        ? String(matchedFallback.img || '').trim()
+                        : inlineImage;
+                    document.getElementById('mealImg').value = bundledImage;
+                    refreshPreview();
+                    if (it.hasImg && !bundledImage) {
+                        document.getElementById('uploadStatus').style.color = 'var(--sub)';
+                        document.getElementById('uploadStatus').innerText = 'جاري تحميل الصورة الحالية...';
+                        getItemImage(it.id).then(url => {
+                            // تأكد أن المستخدم ما زال يعدّل نفس الصنف ولم يرفع صورة جديدة
+                            if (document.getElementById('mealId').value !== String(it.id)) return;
+                            if (document.getElementById('mealImg').value.trim() !== '') return;
+                            document.getElementById('mealImg').value = url || (matchedFallback ? matchedFallback.img : '') || '';
+                            document.getElementById('uploadStatus').innerText = '';
+                            refreshPreview();
+                        });
+                    }
+                } else {
+                    alert('تعذّر العثور على بيانات هذا الصنف. أعد تحميل الصفحة وحاول مجدداً.');
+                }
+            }).catch(err => {
+                console.error(err);
+                alert('تعذّر فتح الصنف للتعديل — تحقق من الاتصال.');
+            });
+        }
+
+        function deleteItem(id) {
+            if(confirm('هل أنت متأكد من حذف هذا الصنف نهائياً؟')) {
+                // احذف الصنف وصورته معاً حتى لا تبقى صور يتيمة في قاعدة البيانات
+                const updates = {};
+                updates['items/' + id]  = null;
+                updates['images/' + id] = null;
+                db.update(updates).then(() => {
+                    ADMIN_IMG_CACHE.delete(String(id));
+                    showToast('انحذف الصنف');
+                }).catch(err => {
+                    console.error(err);
+                    showToast('ما انحذف الصنف. تأكد من الاتصال وحاول مرة ثانية.', true);
+                });
+            }
+        }
+
+        document.getElementById('mealForm').onsubmit = (e) => {
+            e.preventDefault();
+            const id = document.getElementById('mealId').value || Date.now().toString();
+            const imgVal = (document.getElementById('mealImg').value || '').trim();
+            // الصور الكبيرة (base64) تُخزَّن في مسار منفصل حتى يبقى المنيو خفيفاً.
+            // روابط الصور العادية صغيرة، فتبقى داخل الصنف كما هي.
+            const isEmbedded = imgVal.indexOf('data:') === 0;
+
+            const meal = {
+                id: id,
+                cat: document.getElementById('mealCat').value,
+                name: document.getElementById('mealName').value,
+                desc: document.getElementById('mealDesc').value,
+                menuRevision: PRINTED_MENU_REVISION,
+                price: parseInt(document.getElementById('mealPrice').value),
+                img: isEmbedded ? '' : imgVal,
+                hasImg: imgVal !== '',
+                updatedAt: Date.now(), // يوصل تغيير الصورة للصفحات المفتوحة حتى لو بقية الحقول نفسها
+                badge: document.getElementById('mealBadge').value || ''
+            };
+
+            const btn = e.submitter;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph-bold ph-spinner ph-spin"></i> جاري الحفظ...';
+
+            const updates = {};
+            updates['items/' + id]  = meal;
+            updates['images/' + id] = isEmbedded ? imgVal : null;
+
+            // الفايربيس يعيد رسم اللوحة قبل وصول رد الحفظ، فنجهّز الصورة الجديدة قبله.
+            const imgKey = String(id), hadImg = ADMIN_IMG_CACHE.has(imgKey), oldImg = ADMIN_IMG_CACHE.get(imgKey);
+            if (imgVal) ADMIN_IMG_CACHE.set(imgKey, imgVal); else ADMIN_IMG_CACHE.delete(imgKey);
+
+            db.update(updates).then(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                closeModal();
+                showToast('انحفظ الصنف وصار ظاهر للزبائن');
+            }).catch(err => {
+                console.error(err);
+                if (hadImg) ADMIN_IMG_CACHE.set(imgKey, oldImg); else ADMIN_IMG_CACHE.delete(imgKey);
+                renderDashboard({ items: LAST_ITEMS });
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showToast('ما انحفظ الصنف. تأكد من الاتصال وحاول مرة ثانية.', true);
+            });
+        };
+
+        /* ── رفع الصور أونلاين إلى Firebase Storage ── */
+        function refreshPreview() {
+            const url = document.getElementById('mealImg').value.trim();
+            const box = document.getElementById('imgPreview');
+            if (url) {
+                box.innerHTML = `<img src="${url}" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentElement.innerHTML='<i class=\\'ph-bold ph-image-broken\\' style=\\'font-size:26px; color:#d33;\\'></i>';">`;
+            } else {
+                box.innerHTML = `<i class="ph-bold ph-image" style="font-size:26px; color:var(--sub);"></i>`;
+            }
+        }
+
+        // ضغط تلقائي لكل صورة جديدة: WebP + تصغير تدريجي حتى تصبح مناسبة لنت الرصيد.
+        function compressImageToBudget(file, targetBytes = 95 * 1024) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('read'));
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('decode'));
+                    img.onload = () => {
+                        const plans = [[720,.74],[640,.69],[560,.64],[480,.59],[420,.54],[360,.5]];
+                        let best = null;
+                        const bytesOf = value => Math.ceil((value.length - value.indexOf(',') - 1) * .75);
+
+                        for (const [maxDim, quality] of plans) {
+                            let w = img.width, h = img.height;
+                            if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            const ctx = canvas.getContext('2d', { alpha: false });
+                            ctx.imageSmoothingEnabled = true;
+                            ctx.imageSmoothingQuality = 'high';
+                            ctx.fillStyle = '#fff';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            let dataUrl = canvas.toDataURL('image/webp', quality);
+                            if (!dataUrl.startsWith('data:image/webp')) {
+                                dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            }
+                            const bytes = bytesOf(dataUrl);
+                            best = { dataUrl, bytes, width: w, height: h };
+                            if (bytes <= targetBytes) break;
+                        }
+                        resolve(best);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadImage(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const status = document.getElementById('uploadStatus');
+
+            if (!file.type.startsWith('image/')) {
+                status.style.color = '#d33';
+                status.innerText = 'الملف المختار ليس صورة.';
+                return;
+            }
+
+            status.style.color = 'var(--sub)';
+            status.innerText = 'جاري ضغط الصورة...';
+
+            try {
+                const result = await compressImageToBudget(file);
+                const dataUrl = result.dataUrl;
+
+                document.getElementById('mealImg').value = dataUrl;
+                refreshPreview();
+
+                const beforeKb = Math.max(1, Math.round(file.size / 1024));
+                const afterKb = Math.max(1, Math.round(result.bytes / 1024));
+                const saved = Math.max(0, Math.round((1 - result.bytes / file.size) * 100));
+                status.style.color = '#16a34a';
+                status.innerText = `✅ ضُغطت تلقائياً: ${beforeKb}KB ← ${afterKb}KB (${saved}% توفير، ${result.width}×${result.height}) — اضغط "حفظ البيانات"`;
+            } catch (err) {
+                status.style.color = '#d33';
+                status.innerText = 'تعذّر معالجة الصورة، جرّب صورة أخرى.';
+            }
+        }
+
+        async function migratePrintedMenu() {
+            try {
+                const revision = await db.child('printedMenuRevision').once('value');
+                if(Number(revision.val() || 0) >= PRINTED_MENU_REVISION) return;
+                const snapshot = await db.child('items').once('value');
+                const updates = {};
+                Object.values(snapshot.val() || {}).filter(Boolean).forEach(item => {
+                    if (Number(item.menuRevision || 0) >= PRINTED_MENU_REVISION) return;
+                    const corrected = reconcilePrintedMenuItem(item);
+                    if (corrected === item) return;
+                    ['name','price','desc','cat','badge','menuRevision'].forEach(field => {
+                        updates['items/' + item.id + '/' + field] = corrected[field];
+                    });
+                });
+                initialData.categories.forEach(category => {
+                    updates['categories/' + category.id] = category;
+                });
+                updates.printedMenuRevision = PRINTED_MENU_REVISION;
+                if(Object.keys(updates).length) await db.update(updates);
+            } catch(error) { console.error('Printed menu synchronization failed', error); }
+        }
+
+        let toastTimer;
+        function showToast(msg, bad = false) {
+            const t = document.getElementById('toast');
+            t.querySelector('span').innerText = msg;
+            t.querySelector('i').className = bad ? 'ph-bold ph-warning' : 'ph-bold ph-check-circle';
+            t.classList.toggle('bad', bad);
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), bad ? 5000 : 2800);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            closeModal();
+            closeCatModal();
+        });
+
+        function syncWithFirebase(firstUpload = false) {
+            if(typeof initialData === 'undefined') {
+                alert('لم يتم العثور على البيانات الأصلية في ملف firebase-config.js');
+                return;
+            }
+            if(firstUpload || confirm('إعادة الضبط ترجّع المنيو الأصلي وتمسح كل تعديلاتك وصورك المرفوعة، وما تكدر ترجعها. تكمل؟')) {
+                const itemsObj = {};
+                if(initialData.items) {
+                    initialData.items.forEach(it => {
+                        if(it.id) itemsObj[it.id] = it;
+                    });
+                }
+                
+                const catsObj = {};
+                if(initialData.categories) {
+                    initialData.categories.forEach(c => {
+                        if(c.id) catsObj[c.id] = c;
+                    });
+                }
+
+                const dataToSet = { 
+                    ...initialData, 
+                    items: itemsObj,
+                    categories: catsObj
+                };
+                
+                db.set(dataToSet).then(() => {
+                    showToast(firstUpload ? 'انرفع المنيو وصار ظاهر للزبائن' : 'رجع المنيو الأصلي');
+                }).catch(err => {
+                    console.error(err);
+                    showToast('ما انرفع المنيو. تأكد من الاتصال ومن صلاحيات الفايربيس.', true);
+                });
+            }
+        }
+
+    </script>
+    <div id="toast" role="status">
+        <i class="ph-bold ph-check-circle"></i>
+        <span>تم حفظ البيانات بنجاح</span>
+    </div>
+</body>
+</html>
